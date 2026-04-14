@@ -135,11 +135,31 @@ def line_notify(message: str) -> None:
 def login(page):
     log.info("ログイン開始")
     page.goto("https://monitor.macromill.com/", wait_until="domcontentloaded", timeout=30000)
-    page.click("text=Myページログイン", timeout=10000)
-    page.fill('input[name="email"], input[type="email"], #email', EMAIL, timeout=10000)
-    page.fill('input[name="password"], input[type="password"], #password', PASSWORD)
-    page.click('button[type="submit"], input[type="submit"]')
-    page.wait_for_url("**/showMonitorMyPageAction**", timeout=15000)
+    time.sleep(2)
+
+    # ログインフォームはiframe内にある
+    login_frame = None
+    for frame in page.frames:
+        if "index_onlyform" in frame.url:
+            login_frame = frame
+            break
+
+    if login_frame:
+        log.info("iframe内ログインフォーム検出")
+        login_frame.fill('input[name="userId"]', EMAIL, timeout=10000)
+        login_frame.fill('input[name="password"]', PASSWORD)
+        login_frame.click('button[type="submit"]')
+    else:
+        log.info("直接ログインページへ遷移")
+        page.goto(
+            "https://monitor.macromill.com/index_onlyform_nologo.html",
+            wait_until="domcontentloaded", timeout=30000,
+        )
+        page.fill('input[name="userId"]', EMAIL, timeout=10000)
+        page.fill('input[name="password"]', PASSWORD)
+        page.click('button[type="submit"]')
+
+    page.wait_for_url("**/showMonitorMyPageAction**", timeout=20000)
     log.info("ログイン成功")
 
 
@@ -152,6 +172,8 @@ def collect_survey_urls(page) -> list[str]:
 
 
 def answer_survey(page, url: str) -> bool:
+    if url.startswith("/"):
+        url = "https://monitor.macromill.com" + url
     log.info(f"回答開始: {url}")
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=30000)
