@@ -38,12 +38,15 @@ MYPAGE_URL = "https://monitor.macromill.com/airs/exec/showMonitorMyPageAction.do
 JS_COLLECT_URLS = """
 () => {
     var urls = [];
-    var origOpen = window.open;
-    window.open = function(url) { urls.push(url); return null; };
-    document.querySelectorAll('[id^="Quick"] a').forEach(a => {
-        if (a.onclick) a.onclick();
+    document.querySelectorAll('[onclick]').forEach(el => {
+        var oc = el.getAttribute('onclick');
+        if (oc) {
+            var m = oc.match(/window\\.open\\(['"]([^'"]+)['"]/);
+            if (m && (m[1].includes('tbAction') || m[1].includes('smartRsAction'))) {
+                urls.push(m[1]);
+            }
+        }
     });
-    window.open = origOpen;
     return urls;
 }
 """
